@@ -1,7 +1,10 @@
 'use client'
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { useSession } from "next-auth/react"
+import Link from "next/link";
+import Image from "next/image";
+import { normalizeVietnameseText } from "@/utils/dataProcessor";
 
 export default function FormsFetcher() {
   const { data: session, status } = useSession(); // NextAuth
@@ -9,7 +12,9 @@ export default function FormsFetcher() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const fetchFormList = async () => {
+  const keyword = normalizeVietnameseText('trucphong'); // Only find the form with the keyword "Trực phòng"
+
+  const fetchFormList = useCallback(async () => {
     if (status !== 'authenticated') return;
 
     setLoading(true);
@@ -34,14 +39,11 @@ export default function FormsFetcher() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    if (status === 'authenticated') {
-      fetchFormList();
-    }
   }, [status]);
 
+  useEffect(() => {
+    fetchFormList();
+  }, [fetchFormList]);
 
   // NextAuth is initializing?
   if (status === 'loading') {
@@ -74,10 +76,15 @@ export default function FormsFetcher() {
   if (forms) {
     return (
       <>
-        <h1>Here is all your forms</h1>
-        <pre>
-          {JSON.stringify(forms, null, 2)}
-        </pre>
+        <h1>Select a form for Scheduling</h1>
+        {forms
+          .filter(form => normalizeVietnameseText(form.name).includes(keyword))
+          .map(form => (
+            <Link key={form.id} href={`/forms/${form.id}`} className="flex my-4 gap-2">
+              <Image src={form.iconLink} alt="" width={24} height={24} />
+              <h2>{form.name}</h2>
+            </Link>
+          ))}
       </>
     )
   }

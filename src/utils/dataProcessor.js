@@ -87,13 +87,16 @@ export const getCleanResponsesArray = (data) => {
   return cleanResponsesArray;
 };
 
-// Normalize Vietnamese days
-function normalizeVietnameseDay(dayString) {
+// Normalize Vietnamese text
+export function normalizeVietnameseText(dayString) {
   if (!dayString) return;
 
   return dayString
-    .normalize('NFD')
+    .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .replace(/\s+/g, "")
     .toLowerCase()
     .trim();
 }
@@ -130,9 +133,30 @@ const DAY_STRING_TO_INDEX_MAP = {
   'saturday': 7,
 };
 
-// this requires a clean data
-// (calls getCleanResponsesArray() above to obtain)
+export const convertDayIndexToString = (index) => {
+  switch (index) {
+    case 2:
+      return "Thứ Hai";
+    case 3:
+      return "Thứ Ba";
+    case 4:
+      return "Thứ Tư";
+    case 5:
+      return "Thứ Năm";
+    case 6:
+      return "Thứ Sáu";
+    case 7:
+      return "Thứ Bảy";
+    case 8:
+      return "Chủ Nhật";
+    default:
+      throw new Error('Invalid day index: ' + index);
+  }
+}
+
 export const getAllShiftRequests = (data) => {
+
+  const cleanData = getCleanResponsesArray(data); // needs a clean data object first
 
   const shiftMapping = {
     firstShift: 1,
@@ -142,10 +166,12 @@ export const getAllShiftRequests = (data) => {
 
   let allShiftRequests = [];
 
-  data.forEach(response => {
+  cleanData.forEach(response => {
 
     const personId = response.responseId;
     const name = response.name;
+    const team = response.team;
+    const year = response.year;
 
     const registeredShifts = response.registeredShifts;
 
@@ -154,11 +180,11 @@ export const getAllShiftRequests = (data) => {
       const daysArray = registeredShifts[key];
 
       daysArray.forEach(day => {
-        const dayLabel = normalizeVietnameseDay(day);
+        const dayLabel = normalizeVietnameseText(day);
         const dayNumber = DAY_STRING_TO_INDEX_MAP[dayLabel];
 
         if (dayNumber) {
-          const shiftRequest = new ShiftRequest(personId, name, dayNumber, shiftNumber);
+          const shiftRequest = new ShiftRequest(personId, name, team, year, dayNumber, shiftNumber);
           allShiftRequests.push(shiftRequest);
         }
       })
@@ -166,4 +192,33 @@ export const getAllShiftRequests = (data) => {
   })
 
   return allShiftRequests;
+
+}
+
+export const getAllPersonRequests = (data) => {
+
+  const shiftArray = getAllShiftRequests(data);
+
+  const grouped = shiftArray.reduce((acc, item) => {
+    const id = item.personId;
+
+    if (!acc[id]) {
+      acc[id] = {
+        id,
+        name: item.name,
+        team: item.team,
+        year: item.year,
+        requests: [],
+      };
+    }
+
+    acc[id].requests.push({
+      day: item.preferredDay,
+      shift: item.preferredShift,
+    });
+
+    return acc;
+  }, {});
+
+  return Object.values(grouped);
 }

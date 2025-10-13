@@ -13,7 +13,7 @@ import {
     sortRequestsByRisk
 } from "@/utils/schedulingMetrics";
 
-export default function ScheduleGenerator({ responses }) {
+export default function generateSchedule(responses) {
 
     const cleanData = getCleanResponsesArray(responses);
     const shiftRequests = getAllShiftRequests(cleanData);
@@ -55,7 +55,5 @@ export default function ScheduleGenerator({ responses }) {
         totalRequests: shiftRequests.length,
     }
 
-    return (
-        <ScheduleDisplay scheduleData={scheduleMetadata} />
-    );
+    return scheduleMetadata;
 }

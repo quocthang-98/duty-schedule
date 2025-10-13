@@ -1,8 +1,10 @@
 export class ShiftRequest {
 
-    constructor(personId, name, preferredDay, preferredShift) {
+    constructor(personId, name, team, year, preferredDay, preferredShift) {
         this.personId = personId;
         this.name = name;
+        this.team = team;
+        this.year = year;
         this.preferredDay = preferredDay;
         this.preferredShift = preferredShift;
     }
@@ -13,6 +15,14 @@ export class ShiftRequest {
 
     getName() {
         return this.name;
+    }
+
+    getTeam() {
+        return this.team;
+    }
+
+    getYear() {
+        return this.year;
     }
 
     getPreferredDay() {

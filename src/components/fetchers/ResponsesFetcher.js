@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { useSession } from "next-auth/react"
 
 export default function ResponsesFetcher({ formId, onDataFetched }) {
@@ -8,39 +8,35 @@ export default function ResponsesFetcher({ formId, onDataFetched }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const fetchResponses = async () => {
-    if (status !== 'authenticated') return;
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const url = `/api/forms/responses?formId=${formId}`;
-      const response = await fetch(url);
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || `Failed to fetch form responses.`);
-      }
-
-      if (onDataFetched) {
-        onDataFetched(data);
-      }
-
-    } catch (err) {
-      console.error("Client fetch error: " + err);
-      setError(err.message);
-
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    if (status === 'authenticated') {
-      fetchResponses();
-    }
-  }, [status]);
+    const fetchResponses = async () => {
+      if (status !== 'authenticated') return;
+
+      setLoading(true);
+      setError(null);
+
+      try {
+        const url = `/api/forms/responses?formId=${formId}`;
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || `Failed to fetch form responses.`);
+        }
+
+        onDataFetched?.(data);
+
+      } catch (err) {
+        console.error("Client fetch error:", err);
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchResponses();
+  }, [status, formId, onDataFetched]);
+
 
   // NextAuth is initializing? / Fetching data?
   if (status === 'loading' || loading) {
@@ -60,15 +56,6 @@ export default function ResponsesFetcher({ formId, onDataFetched }) {
       <>
         <p>Error fetching form: {error}</p>
         <button onClick={fetchResponses}>Try again</button>
-      </>
-    )
-  }
-
-  // Successful
-  if (responses) {
-    return (
-      <>
-        <pre>{JSON.stringify(responses, null, 2)}</pre>
       </>
     )
   }

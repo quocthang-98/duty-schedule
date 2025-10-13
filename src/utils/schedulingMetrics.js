@@ -57,7 +57,8 @@ export function sortRequestsByRisk(slotScarcityMap, personDifficultyMap) {
       return difficultyA - difficultyB;
     }
 
-    // Otherwise
-    return 0;
+    // Otherwise, introduce randomness to break the tie.
+    // which gives a different assignment path on each roll.
+    return Math.random() - 0.5;
   };
 }
